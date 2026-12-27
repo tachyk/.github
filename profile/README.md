@@ -1,9 +1,15 @@
 # tachyk
 
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://github.com/tachyk/tachyk/blob/main/LICENSE)
+[![Release](https://img.shields.io/github/v/release/tachyk/tachyk)](https://github.com/tachyk/tachyk/releases)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18816/badge)](https://www.bestpractices.dev/projects/18816)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/tachyk/tachyk/badge)](https://scorecard.dev/viewer/?uri=github.com/tachyk/tachyk)
+
 RAM-first, Kubernetes-compatible container orchestrator written in Rust.
 
 - **Repository:** [tachyk/tachyk](https://github.com/tachyk/tachyk)
 - **Website:** [tachyk.dev](https://tachyk.dev)
+- **Terraform / OpenTofu:** [tachyk/terraform-null-tachyk](https://github.com/tachyk/terraform-null-tachyk), with 18 modules for public clouds, private clouds, and bare metal
 - **License:** Apache-2.0 (core) · Commercial (enterprise modules)
 
 ## Architecture
@@ -21,6 +27,43 @@ Measured on AMD EPYC 7402P (Ubuntu 24.04, Linux 6.8.0, 8 client threads, 256 B v
 | 3-Node Quorum-Lease Read 8T | **84,719 ops/s** (86.9 µs) | 2,003 ops/s (3.62 ms) | — |
 | Idle RSS (1-node) | **17.8 MiB** | 28.2 MiB | 228.3 MiB |
 | OCI Cold-Start (`crun 1.14.1`) | **15.74 ms** p50 (100 pods in 907 ms) | — | — |
+
+## Bare-Metal Kubernetes Distribution Benchmarks (Scaleway Elastic Metal)
+
+Single-node clusters on Scaleway Elastic Metal `EM-B212X-SSD` servers (`fr-par-2`), 3 iterations per stack, medians reported. Batch 1 and Batch 2 ran on different physical servers with different CPU models and load generator placement, so compare stacks within one batch only. Full tables are in the [tachyk README](https://github.com/tachyk/tachyk#bare-metal-kubernetes-distribution-benchmarks-scaleway-elastic-metal).
+
+### Batch 2: local load generator
+
+2x Intel Xeon E5-2640 v3 (16 cores / 32 threads), 251 GiB RAM, load generator on the server.
+
+| Stack | Bootstrap to node Ready (s) | 80-pod burst to Ready (s) | Write CRUD c=64 (ops/s) | Read c=64 (ops/s) | Watch fan-out (events/s) | Control plane idle RSS (MB) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **tachyk** | **3.537** | **1.309** | **6,763.58** | 11,250.08 | **61,141.52** | **69.43** |
+| k3s v1.37.4 | 15.886 | 9.38 | 474.47 | 962.03 | 8,915.54 | 700.6 |
+| Canonical Kubernetes v1.36.8 | 77.898 | 12.301 | 2,663.58 | 10,874.99 | 6,138.53 | 934.48 |
+| Kubespray v2.32.0 | 425.067 | 9.501 | 2,886.03 | 10,490.35 | 6,509.59 | 664.97 |
+| KubeKey | 166.47 | 9.562 | 3,039.31 | **11,512.15** | 6,103.05 | 907.2 |
+| KubeEdge v1.23.1 | 44.662 | 124.664 | 2,954.39 | 8,746.36 | 6,758.66 | 726.14 |
+| kind v0.33.0 | 57.796 | 9.414 | 2,613.43 | 10,560.36 | 6,084.32 | 525.87 |
+| Minikube v1.39.0 | 106.917 | 9.347 | 2,791.27 | 11,283.74 | 6,209.99 | 525.37 |
+| k3d v5.9.0 | 32.178 | 10.703 | 370.25 | 1,000.85 | 3,238.03 | n/a |
+
+tachyk also recorded a kube-burner api-density wall time of 0.31 s (next fastest: Canonical Kubernetes, 10.53 s) and a ClusterLoader2 pod startup P50 of 905.7 ms with 0/3 SLO failures (every other stack: 3/3 SLO failures). The tachyk watch fan-out reached 61,141.52 events/s, but its watch p50 latency was 126.79 ms, higher than the other stacks (5.897 to 16.757 ms). KubeEdge was measured in a dedicated rerun; its edge copies of `kube-flannel` and `edge-eclipse-mosquitto` stayed in `CrashLoopBackOff`, while all 80 benchmark pods reached Ready in all 3 iterations. k3d control plane RSS was not captured by the host sampler.
+
+### Batch 1: WAN load generator
+
+2x Intel Xeon E5-2650 v2 (16 cores / 32 threads), 251 GiB RAM, load generator on a separate machine over the server's public IP.
+
+| Stack | Bootstrap to node Ready (s) | 80-pod burst to Ready (s) | Control plane idle RSS (MB) |
+| --- | ---: | ---: | ---: |
+| **tachyk** | **3.035** | **1.398** | **69.13** |
+| k3s v1.37.4 | 16.953 | 23.202 | 686.6 |
+| k0s v1.37.4 | 42.0 | 22.382 | 545.12 |
+| MicroK8s v1.37.4 | 17.957 | 29.848 | 434.62 |
+| RKE2 v1.37.4 | 140.606 | 25.296 | 926.51 |
+| Talos Linux v1.15.0 | 76.403 | 7.175 | 487.33 |
+| kubeadm (Kubernetes v1.38.0) | 35.689 | 24.871 | 483.23 |
+| KubeOne 1.15.2 | 217.538 | 25.067 | 655.92 |
 
 ## Contact
 
