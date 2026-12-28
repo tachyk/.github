@@ -5,16 +5,21 @@
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18816/badge)](https://www.bestpractices.dev/projects/18816)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/tachyk/tachyk/badge)](https://scorecard.dev/viewer/?uri=github.com/tachyk/tachyk)
 
-RAM-first, Kubernetes-compatible container orchestrator written in Rust.
+RAM-first, Kubernetes-compatible container orchestrator written in Rust — runs anywhere (any cloud, on-premises, bare metal, edge, or air-gapped).
 
 - **Repository:** [tachyk/tachyk](https://github.com/tachyk/tachyk)
-- **Website:** [tachyk.dev](https://tachyk.dev)
+- **Website:** [tachyk.dev](https://tachyk.dev) · **Enterprise:** [tachyk.com](https://tachyk.com) · **Interactive Playground:** [play.tachyk.dev](https://play.tachyk.dev)
 - **Terraform / OpenTofu:** [tachyk/terraform-null-tachyk](https://github.com/tachyk/terraform-null-tachyk), with 18 modules for public clouds, private clouds, and bare metal
 - **License:** Apache-2.0 (core) · Commercial (enterprise modules)
 
-## Architecture
+## Architecture & Capabilities
 
-`tachyk` ships as a single static binary containing the API server, in-memory MVCC store, `io_uring` group-commit WAL, 3/5-node Raft replication, scheduler, node runtime (`crun` / `runc` / Linux namespaces), service networking, and a Kubernetes HTTP/JSON shim for `kubectl` and Helm. No etcd or external database is required.
+`tachyk` ships as a single static binary (~7 MiB) containing the API server, in-memory MVCC store, `io_uring` group-commit WAL, 3/5-node Raft replication, scheduler, node runtime (`crun` / `runc` / Linux namespaces), service networking, and a Kubernetes 1.38 HTTP/1.1 + HTTP/2 shim for `kubectl` and Helm. No etcd or external database is required.
+
+- **Day-2 & Recovery:** Named snapshots, live diff, and atomic rollback (`tachyk rollback`), S3-compatible PITR backups and WAL timeline replay (`tachyk replay`), and zero-downtime rolling upgrades (`tachyk upgrade`).
+- **Multi-Cluster & Multi-Tenancy:** Pure-Rust Multi-Cluster DR Federation (`tachyk dr`) with monotonic split-brain fencing epochs and encrypted replication, plus multi-tenant virtual sub-clusters (`tachyk cell`) with Auto-Sleep.
+- **Networking & Runtime:** Built-in `tachyk-net` (VXLAN/WireGuard auto-mesh, atomic `nf_tables`, eBPF `SOCKMAP`/LB/NetworkPolicy, in-memory DNS) or Bring-Your-Own-CNI, `composefs`/`EROFS` + `fs-verity` image store, and built-in OCI pull-through registry mirror (`tachyk registry serve`).
+- **Enterprise Modules ([tachyk.com](https://tachyk.com)):** Offline hybrid post-quantum licensing (`Ed25519 + ML-DSA-65`, zero phone-home), runtime defense (`tachyk-shield`), tamper-evident SHA-256/Ed25519 audit chains (`tachyk-audit`), dedicated-node cells, bare-metal iPXE/PXE provisioning (`tachyk-pxe`), and global fleet federation.
 
 ## Hardware Benchmarks (Scaleway `GP1-S`, 8 vCPU, Local NVMe)
 
