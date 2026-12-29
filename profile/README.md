@@ -51,6 +51,16 @@ Available in builds from the current `main` branch; not included in the v0.5.0 r
 
 See [Failure Domains and Voter Placement](https://github.com/tachyk/tachyk/blob/main/docs/raft-ha.md#7-failure-domains-and-voter-placement).
 
+## Remediation safety brake
+
+Available in builds from the current `main` branch; not included in the v0.5.0 release.
+
+The safety brake pauses **all** automatic remediation stages (cordon, drain, self-heal, and replacement) while the cluster view is unreliable. The brake engages when too many nodes are unhealthy at once, when Raft has no leader or no quorum, or when the control plane cannot reach the probe target. With the default `--remediation-max-unhealthy` value of `30%`, the brake engages when more than 30 percent of the registered nodes are NotReady or have a stale heartbeat. In percentage mode the brake also engages when three or more nodes are unhealthy at once, and it never engages for a single unhealthy node, so an isolated node failure is still remediated even in small clusters.
+
+The brake releases automatically after every condition has cleared and remained clear for 60 seconds. Recovery handling (uncordoning nodes that became healthy again) is never blocked. The brake state is visible in `tachyk status`, in `GET /tachyk/v1/remediation/status` (`brake` field), and in `tachyk node remediation status`.
+
+Configure it with the Terraform and OpenTofu variables `remediation_max_unhealthy` and `remediation_probe_target` in [tachyk/terraform-null-tachyk](https://github.com/tachyk/terraform-null-tachyk#remediation-safety-brake). See [Remediation Safety Brake](https://github.com/tachyk/tachyk/blob/main/docs/node-health-remediation.md#remediation-safety-brake).
+
 ## Hardware Benchmarks (Scaleway `GP1-S`, 8 vCPU, Local NVMe)
 
 Measured on AMD EPYC 7402P (Ubuntu 24.04, Linux 6.8.0, 8 client threads, 256 B values) against `etcd v3.7.5` and `kube-apiserver v1.38.0` on the same machine:
