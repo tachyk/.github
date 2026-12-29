@@ -14,7 +14,7 @@ RAM-first, Kubernetes-compatible container orchestrator written in Rust — runs
 
 ## Architecture & Capabilities
 
-`tachyk` ships as a single static binary (~7 MiB) containing the API server, in-memory MVCC store, `io_uring` group-commit WAL, 3/5-node Raft replication, scheduler, node runtime (`crun` / `runc` / Linux namespaces), service networking, and a Kubernetes 1.38 HTTP/1.1 + HTTP/2 shim for `kubectl` and Helm. No etcd or external database is required.
+`tachyk` ships as a single binary (the published v0.5.0 Linux x86_64 executable is 22,370,960 bytes, 21.33 MiB) containing the API server, in-memory MVCC store, `io_uring` group-commit WAL, 3/5-node Raft replication, scheduler, node runtime (`crun` / `runc` / Linux namespaces), service networking, and a Kubernetes 1.38 HTTP/1.1 + HTTP/2 shim for `kubectl` and Helm. No etcd or external database is required.
 
 - **Day-2 & Recovery:** Named snapshots, live diff, and atomic rollback (`tachyk rollback`), S3-compatible PITR backups and WAL timeline replay (`tachyk replay`), and zero-downtime rolling upgrades (`tachyk upgrade`).
 - **Multi-Cluster & Multi-Tenancy:** Pure-Rust Multi-Cluster DR Federation (`tachyk dr`) with monotonic split-brain fencing epochs and encrypted replication, plus multi-tenant virtual sub-clusters (`tachyk cell`) with Auto-Sleep.
