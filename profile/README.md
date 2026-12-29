@@ -9,7 +9,7 @@ RAM-first, Kubernetes-compatible container orchestrator written in Rust — runs
 
 - **Repository:** [tachyk/tachyk](https://github.com/tachyk/tachyk)
 - **Website:** [tachyk.dev](https://tachyk.dev) · **Enterprise:** [tachyk.com](https://tachyk.com) · **Interactive Playground:** [play.tachyk.dev](https://play.tachyk.dev)
-- **Terraform / OpenTofu:** [tachyk/terraform-null-tachyk](https://github.com/tachyk/terraform-null-tachyk), with 18 modules for public clouds, private clouds, and bare metal
+- **Terraform / OpenTofu:** [tachyk/terraform-null-tachyk](https://github.com/tachyk/terraform-null-tachyk), with 18 modules for public clouds, private clouds, and bare metal. The modules on main (for the next release) also provide `maintenance_window` and `auto_upgrade`; automatic upgrades are disabled by default. Details and the multi-node reload limitation are under [Maintenance windows and automatic upgrades](#maintenance-windows-and-automatic-upgrades).
 - **Live demo:** [Rolling upgrade of a three-node cluster](https://tachyk.dev/#rolling-upgrade), with no failed in-cluster API or Service requests
 - **License:** Apache-2.0 (core) · Commercial (enterprise modules)
 
@@ -70,6 +70,28 @@ Available in builds from the current `main` branch; not included in the v0.5.0 r
 A default local `tachyk serve` installation fails five critical rules: anonymous access, RBAC, data directory permissions, PKI key permissions, and Secrets encryption at rest. These protections are opt-in. A hardened configuration passes them.
 
 See [Hardening profile](https://github.com/tachyk/tachyk/blob/main/docs/diagnostics.md#hardening-profile).
+
+## Two-phase cluster and Cell CA rotation
+
+Available on [main](https://github.com/tachyk/tachyk/tree/main), in next release; not included in v0.5.0. See [CA rotation documentation](https://github.com/tachyk/tachyk/blob/main/docs/security-and-compat.md#9-two-phase-cluster-ca-rotation).
+
+`tachyk cert rotate-ca start|status|complete` rotates the cluster Root CA in two phases. Add `--cell <name>` to rotate the Root CA of an individual Cell. `start` distributes a trust bundle containing both the old and new CAs, waits for cluster members to load it, and then reissues certificates from the new CA.
+
+API servers, Raft peers, and Cell servers hot-reload the trust bundle and certificates, so active mTLS connections continue during rotation. Refresh client kubeconfigs with `tachyk kubeconfig --out <file>` during the first phase. `status` shows which nodes and components have adopted the new CA. `complete` removes the old CA and refuses to do so while any reported node or local certificate still depends on it. `tachyk doctor` warns if a rotation remains in its first phase for more than 24 hours.
+
+In a test rotation on a 3-node mTLS cluster under load, 34 requests completed with 0 errors. CI for this change ran 860 tests with 0 failures (7 ignored).
+
+On clusters deployed with [Terraform and OpenTofu](https://github.com/tachyk/terraform-null-tachyk#cluster-ca-rotation), CA rotation is a manual operation and adds no module variables. Run it on a control-plane node that holds the local CA key. If the module supplies its own certificates through `tls_ca_pem`, `tls_server_cert_pem`, and `tls_client_cert_pem`, update those values as well so that new nodes receive the current certificates.
+
+## Maintenance windows and automatic upgrades
+
+Available on [main](https://github.com/tachyk/tachyk/tree/main), in next release; not included in v0.5.0. See [maintenance windows documentation](https://github.com/tachyk/tachyk/blob/main/docs/upgrades.md#maintenance-windows-and-opt-in-automatic-upgrades).
+
+`tachyk maintenance set|status|run-now|controller` schedules rolling upgrades in a recurring maintenance window. Windows use a named time zone and handle daylight saving time changes and windows that cross midnight. For example: `tachyk maintenance set --window "Sun 02:00-04:00 Europe/Berlin" --auto-upgrade patch`.
+
+Automatic upgrades are off by default. Operators can opt in to patch or minor upgrades; major upgrades are never automatic. Inside the window, the controller checks the downloaded archive against the release `SHA256SUMS` file, runs preflight checks, and performs a rolling upgrade with automatic rollback on failure. Results are recorded as Kubernetes Events, and `tachyk maintenance status` shows the `MaintenanceCompleted` condition.
+
+The root module and all 18 provider modules in [tachyk/terraform-null-tachyk](https://github.com/tachyk/terraform-null-tachyk#maintenance-windows-and-automatic-upgrades) provide `maintenance_window` and `auto_upgrade` (`none` by default, `patch`, or `minor`). The controller installed by these modules runs on the first control-plane node and restarts only the local control-plane service. Multi-node clusters need a custom reload command that restarts the node named in `TACHYK_UPGRADE_TARGET`.
 
 ## Hardware Benchmarks (Scaleway `GP1-S`, 8 vCPU, Local NVMe)
 
