@@ -9,7 +9,7 @@ RAM-first, Kubernetes-compatible container orchestrator written in Rust — runs
 
 - **Repository:** [tachyk/tachyk](https://github.com/tachyk/tachyk)
 - **Website:** [tachyk.dev](https://tachyk.dev) · **Enterprise:** [tachyk.com](https://tachyk.com) · **Interactive Playground:** [play.tachyk.dev](https://play.tachyk.dev)
-- **Terraform / OpenTofu:** [tachyk/terraform-null-tachyk](https://github.com/tachyk/terraform-null-tachyk), with 18 modules for public clouds, private clouds, and bare metal. The modules on main (for the next release) also provide `maintenance_window` and `auto_upgrade`; automatic upgrades are disabled by default. Details and the multi-node reload limitation are under [Maintenance windows and automatic upgrades](#maintenance-windows-and-automatic-upgrades).
+- **Terraform / OpenTofu:** [tachyk/terraform-null-tachyk](https://github.com/tachyk/terraform-null-tachyk), with 18 modules for public clouds, private clouds, and bare metal. The modules on main (for the next release) also provide `maintenance_window` and `auto_upgrade`; automatic upgrades are disabled by default. Details and the multi-node reload limitation are under [Maintenance windows and automatic upgrades](#maintenance-windows-and-automatic-upgrades). See [Tiered backup retention and immutable backups](#tiered-backup-retention-and-immutable-backups) for the six backup retention and Object Lock variables.
 - **Live demo:** [Rolling upgrade of a three-node cluster](https://tachyk.dev/#rolling-upgrade), with no failed in-cluster API or Service requests
 - **License:** Apache-2.0 (core) · Commercial (enterprise modules)
 
@@ -92,6 +92,16 @@ Available on [main](https://github.com/tachyk/tachyk/tree/main), in next release
 Automatic upgrades are off by default. Operators can opt in to patch or minor upgrades; major upgrades are never automatic. Inside the window, the controller checks the downloaded archive against the release `SHA256SUMS` file, runs preflight checks, and performs a rolling upgrade with automatic rollback on failure. Results are recorded as Kubernetes Events, and `tachyk maintenance status` shows the `MaintenanceCompleted` condition.
 
 The root module and all 18 provider modules in [tachyk/terraform-null-tachyk](https://github.com/tachyk/terraform-null-tachyk#maintenance-windows-and-automatic-upgrades) provide `maintenance_window` and `auto_upgrade` (`none` by default, `patch`, or `minor`). The controller installed by these modules runs on the first control-plane node and restarts only the local control-plane service. Multi-node clusters need a custom reload command that restarts the node named in `TACHYK_UPGRADE_TARGET`.
+
+## Tiered backup retention and immutable backups
+
+Available on [main](https://github.com/tachyk/tachyk/tree/main), in next release; not included in v0.5.0. See [tiered retention](https://github.com/tachyk/tachyk/blob/main/docs/backup-restore.md#tiered-retention-hourly-daily-weekly) and [immutable backups](https://github.com/tachyk/tachyk/blob/main/docs/backup-restore.md#immutable-backups-with-s3-object-lock).
+
+`tachyk backup prune` keeps the latest backups and the newest backup of each recent hour, day, and week, using `--keep-last`, `--keep-hourly`, `--keep-daily`, and `--keep-weekly`. A backup is kept if any rule retains it. `--dry-run` shows which backups would be kept or deleted without deleting anything. For point-in-time restore archives, pruning also preserves every WAL segment needed to replay the retained snapshots and to reach the latest archived state.
+
+Manual backups can be protected with S3 Object Lock by passing `--object-lock-days` and `--object-lock-mode` to `tachyk backup create`. In `GOVERNANCE` mode, users with special permission can shorten or remove the retention period; in `COMPLIANCE` mode, no one can until it expires. The bucket must have Object Lock enabled. Pruning skips backups with active retention or a legal hold. Object Lock uses the standard S3 API and works with any S3-compatible object store that supports it; both modes were tested against a real MinIO server.
+
+Scheduled backups in `tachyk serve` support the same retention and Object Lock settings. The root module and all 18 provider modules in [tachyk/terraform-null-tachyk](https://github.com/tachyk/terraform-null-tachyk#scheduled-encrypted-s3-backups) expose six variables for these settings: `s3_backup_keep_last`, `s3_backup_keep_hourly`, `s3_backup_keep_daily`, `s3_backup_keep_weekly`, `s3_backup_object_lock_days`, and `s3_backup_object_lock_mode`.
 
 ## Hardware Benchmarks (Scaleway `GP1-S`, 8 vCPU, Local NVMe)
 
