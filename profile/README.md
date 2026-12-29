@@ -9,7 +9,7 @@ RAM-first, Kubernetes-compatible container orchestrator written in Rust — runs
 
 - **Repository:** [tachyk/tachyk](https://github.com/tachyk/tachyk)
 - **Website:** [tachyk.dev](https://tachyk.dev) · **Enterprise:** [tachyk.com](https://tachyk.com) · **Interactive Playground:** [play.tachyk.dev](https://play.tachyk.dev)
-- **Terraform / OpenTofu:** [tachyk/terraform-null-tachyk](https://github.com/tachyk/terraform-null-tachyk), with 18 modules for public clouds, private clouds, and bare metal. The modules on main (for the next release) also provide `maintenance_window` and `auto_upgrade`; automatic upgrades are disabled by default. Details and the multi-node reload limitation are under [Maintenance windows and automatic upgrades](#maintenance-windows-and-automatic-upgrades). See [Tiered backup retention and immutable backups](#tiered-backup-retention-and-immutable-backups) for the six backup retention and Object Lock variables.
+- **Terraform / OpenTofu:** [tachyk/terraform-null-tachyk](https://github.com/tachyk/terraform-null-tachyk), with 18 modules for public clouds, private clouds, and bare metal. The modules on main (for the next release) also provide `maintenance_window` and `auto_upgrade`; automatic upgrades are disabled by default. Details and the multi-node reload limitation are under [Maintenance windows and automatic upgrades](#maintenance-windows-and-automatic-upgrades). See [Tiered backup retention and immutable backups](#tiered-backup-retention-and-immutable-backups) for the six backup retention and Object Lock variables. The modules also provide `io_uring_net` (default `off`) for [io_uring network receive](#io_uring-network-receive-opt-in).
 - **Live demo:** [Rolling upgrade of a three-node cluster](https://tachyk.dev/#rolling-upgrade), with no failed in-cluster API or Service requests
 - **License:** Apache-2.0 (core) · Commercial (enterprise modules)
 
@@ -102,6 +102,26 @@ Available on [main](https://github.com/tachyk/tachyk/tree/main), in next release
 Manual backups can be protected with S3 Object Lock by passing `--object-lock-days` and `--object-lock-mode` to `tachyk backup create`. In `GOVERNANCE` mode, users with special permission can shorten or remove the retention period; in `COMPLIANCE` mode, no one can until it expires. The bucket must have Object Lock enabled. Pruning skips backups with active retention or a legal hold. Object Lock uses the standard S3 API and works with any S3-compatible object store that supports it; both modes were tested against a real MinIO server.
 
 Scheduled backups in `tachyk serve` support the same retention and Object Lock settings. The root module and all 18 provider modules in [tachyk/terraform-null-tachyk](https://github.com/tachyk/terraform-null-tachyk#scheduled-encrypted-s3-backups) expose six variables for these settings: `s3_backup_keep_last`, `s3_backup_keep_hourly`, `s3_backup_keep_daily`, `s3_backup_keep_weekly`, `s3_backup_object_lock_days`, and `s3_backup_object_lock_mode`.
+
+## io_uring network receive (opt-in)
+
+Available on [main](https://github.com/tachyk/tachyk/tree/main), in next release; not included in v0.5.0. See [io_uring network receive documentation](https://github.com/tachyk/tachyk/blob/main/docs/kernel-tuning.md#io_uring-network-receive-with-provided-buffer-rings).
+
+`tachyk serve --io-uring-net auto|on|off` selects an optional receive path for the native API server, the Kubernetes HTTP compatibility shim, and incoming Raft peer connections. It uses io_uring multishot receive and a shared provided buffer ring. The default is `off`.
+
+This receive path requires Linux 6.0 or later. If the kernel does not support it, or if io_uring is disabled by a sysctl or a seccomp filter, tachyk automatically falls back to Tokio/epoll. It is an opt-in option for workloads that prioritize lower watch latency over throughput.
+
+Set `io_uring_net` to `auto`, `on`, or `off` (default `off`) in [tachyk/terraform-null-tachyk](https://github.com/tachyk/terraform-null-tachyk). The variable is available in the root module, all 18 provider modules, and the kernel-hardening module.
+
+See [io_uring receive measurements](#io_uring-receive-measurements).
+
+## io_uring receive measurements
+
+Available on main, in next release; not included in v0.5.0.
+
+Measured on a Hetzner `ccx33` server (8 dedicated vCPUs) with 1,000 watchers; values are medians of three runs. Compared with Tokio/epoll, io_uring receive reduced watch p95 latency by 21.7% (3,743 µs versus 4,780 µs) and watch p99 latency by 13.4%.
+
+Throughput was lower with io_uring receive: watch delivery decreased by 1.2% and ping throughput decreased by 12.1%. Throughput-oriented deployments should keep the default Tokio/epoll path.
 
 ## Hardware Benchmarks (Scaleway `GP1-S`, 8 vCPU, Local NVMe)
 
