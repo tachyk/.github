@@ -22,6 +22,25 @@ RAM-first, Kubernetes-compatible container orchestrator written in Rust — runs
 - **Networking & Runtime:** Built-in `tachyk-net` (VXLAN/WireGuard auto-mesh, atomic `nf_tables`, eBPF `SOCKMAP`/LB/NetworkPolicy, in-memory DNS) or Bring-Your-Own-CNI, `composefs`/`EROFS` + `fs-verity` image store, and built-in OCI pull-through registry mirror (`tachyk registry serve`).
 - **Enterprise Modules ([tachyk.com](https://tachyk.com)):** Offline hybrid post-quantum licensing (`Ed25519 + ML-DSA-65`, zero phone-home), runtime defense (`tachyk-shield`), tamper-evident SHA-256/Ed25519 audit chains (`tachyk-audit`), dedicated-node cells, bare-metal iPXE/PXE provisioning (`tachyk-pxe`), and global fleet federation.
 
+## Pod networking and service fast path
+
+Available in builds from the current `main` branch; not included in the v0.5.0 release.
+
+- **Automatic pod MTU:** With the built-in CNI, `tachyk` detects the uplink MTU and subtracts the VXLAN or WireGuard overhead. It applies the result to pod interfaces, veth pairs, the pod bridge, and the overlay device. Override with `--pod-mtu` and `--overlay-mtu`, or the Terraform variables `pod_mtu` and `overlay_mtu`. `tachyk doctor` warns if the pod MTU is too high. On a live OpenStack cluster with a 1442-byte uplink, `tachyk` selected 1392 for VXLAN and 1382 for WireGuard; all six pod-to-pod paths passed full-size DF pings and 16 MiB transfers without fragmentation. See [OpenStack guide](https://github.com/tachyk/tachyk/blob/main/docs/openstack.md#6-mtu).
+- **XDP + TCX service fast path (opt-in):** `tachyk net --xdp-nodeport` translates incoming NodePort and ClusterIP traffic with XDP and restores return traffic with TCX. If the kernel or privileges do not support it, `tachyk` uses the existing service proxy.
+
+End-to-end measurement on two dedicated-CPU `ccx23` servers, Linux 6.8, 0% packet loss:
+
+| Datapath | UDP packets/s | UDP p99 | TCP requests/s |
+| --- | ---: | ---: | ---: |
+| `iptables` | 16,768 | 342.4 µs | 17,737 |
+| `nf_tables` | 18,832 | 306.0 µs | 19,929 |
+| XDP + TCX | 17,726 | 298.2 µs | 18,179 |
+
+XDP + TCX forwarded 5.7% more UDP packets per second than `iptables` and had the lowest UDP p99 latency. `nf_tables` had the highest UDP and TCP throughput.
+
+In a separate XDP microbenchmark on a `ccx23` running Linux 6.8.0-163-generic, the median was 572.49 ns/packet for ClusterIP DNAT and 184.30 ns/packet for passing an unmatched packet. These measurements cover only the XDP program, not end-to-end traffic. See [Networking](https://github.com/tachyk/tachyk/blob/main/docs/networking.md).
+
 ## Hardware Benchmarks (Scaleway `GP1-S`, 8 vCPU, Local NVMe)
 
 Measured on AMD EPYC 7402P (Ubuntu 24.04, Linux 6.8.0, 8 client threads, 256 B values) against `etcd v3.7.5` and `kube-apiserver v1.38.0` on the same machine:
