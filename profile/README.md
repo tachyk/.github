@@ -145,6 +145,37 @@ Running tachyk on Cozystack is officially supported and was tested on tenant vir
 
 The test covered a control plane and a worker in one tenant, tenant isolation, additional storage, snapshots, and backup and restore to S3-compatible storage. Several platform features have limitations or did not work as intended in the test, including disk resizing, external load balancer addresses, S3 with a private certificate authority, virtual machine restore, and some catalog applications. Live migration could not be tested on the single test host. Running Cozystack itself on tachyk was not tested. See the [tested feature matrix](https://github.com/tachyk/tachyk/blob/main/docs/cozystack.md#feature-matrix) for the full results.
 
+## OpenStack integration (opt-in)
+
+Available on [main](https://github.com/tachyk/tachyk/tree/main), in next release; not included in v0.5.0. See [OpenStack Nova and Keystone integration](https://github.com/tachyk/tachyk/blob/main/docs/openstack.md#9-native-nova-and-keystone-integration).
+
+tachyk runs anywhere: any cloud, on-premises, bare metal, edge, or air-gapped. It runs on standard Linux virtual machines created in OpenStack without cloud-specific integration. The default is `--cloud-provider none`.
+
+With `--cloud-provider openstack`, nodes read instance metadata from config-drive or the metadata service and set their provider ID, addresses, region, availability zone, and instance type. The control plane authenticates with Keystone v3 and removes nodes whose Nova servers have been deleted.
+
+The node autoscaler can create and remove OpenStack Nova worker servers with `provider: openstack`. It supports flavors, images, networks, security groups, and server groups. Configure these options in the [Terraform and OpenTofu modules](https://github.com/tachyk/terraform-null-tachyk).
+
+## Linux kernel TLS (opt-in)
+
+Available on [main](https://github.com/tachyk/tachyk/tree/main), in next release; not included in v0.5.0. See [Linux kernel TLS documentation](https://github.com/tachyk/tachyk/blob/main/docs/ktls-offload.md).
+
+`--ktls off|auto|on` controls optional Linux kernel TLS for the native API, the Kubernetes HTTPS API and watch connections, and Raft mutual TLS. The default is `off`, which keeps TLS in userspace rustls. With `auto`, rustls completes the TLS handshake and the kernel then encrypts and decrypts records if the kernel and cipher suite are supported; otherwise, the connection falls back to userspace rustls. `on` requires kernel TLS support at startup.
+
+Kernel TLS is disabled in FIPS builds. In those builds, `auto` uses userspace rustls and `on` stops startup with an error. The [Terraform and OpenTofu modules](https://github.com/tachyk/terraform-null-tachyk) provide the `ktls` variable.
+
+Measured on a server with 4 dedicated vCPUs running Debian 13 and Linux 6.12, using software kernel TLS without network card offload. Values are medians of five runs transferring 512 MiB over TLS 1.3 loopback. CPU time combines the server and the client.
+
+| Chunk size | Mode | Throughput (MiB/s) | Userspace CPU (s/GiB) | Total CPU (s/GiB) |
+| --- | --- | --- | --- | --- |
+| 64 KiB | Userspace rustls | 1324.0 | 0.758 | 1.399 |
+| 64 KiB | Software kTLS | 1151.8 | 0.019 | 1.644 |
+| 16 KiB | Userspace rustls | 1358.5 | 0.776 | 1.498 |
+| 16 KiB | Software kTLS | 987.9 | 0.186 | 2.077 |
+
+In this loopback benchmark, software kernel TLS saved userspace CPU time by moving work into the kernel. Total CPU time increased, and raw throughput was lower than with userspace rustls. Hardware offload on a network card was not measured.
+
+On Linux kernels earlier than 6.13, a TLS 1.3 key update closes a kernel TLS connection so that the client reconnects. Incoming connections handled by kernel TLS bypass the optional io_uring receive path.
+
 ## Hardware Benchmarks (Scaleway `GP1-S`, 8 vCPU, Local NVMe)
 
 Measured on AMD EPYC 7402P (Ubuntu 24.04, Linux 6.8.0, 8 client threads, 256 B values) against `etcd v3.7.5` and `kube-apiserver v1.38.0` on the same machine:
