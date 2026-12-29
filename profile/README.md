@@ -41,6 +41,16 @@ XDP + TCX forwarded 5.7% more UDP packets per second than `iptables` and had the
 
 In a separate XDP microbenchmark on a `ccx23` running Linux 6.8.0-163-generic, the median was 572.49 ns/packet for ClusterIP DNAT and 184.30 ns/packet for passing an unmatched packet. These measurements cover only the XDP program, not end-to-end traffic. See [Networking](https://github.com/tachyk/tachyk/blob/main/docs/networking.md).
 
+## Failure domains for Raft HA
+
+Available in builds from the current `main` branch; not included in the v0.5.0 release.
+
+- **Raft HA:** `--failure-domain <domain>` on `tachyk serve`, `tachyk join`, and `tachyk agent` declares a node's zone, site, rack, or power feed without querying a cloud metadata service.
+- **Diagnostics:** The `tachyk doctor` check `cluster.failure_domains` warns when all Raft voters share one failure domain or when losing one domain would lose quorum. `tachyk status --format json` reports the conditions `RaftQuorum`, `VotersSpreadAcrossFailureDomains`, `NodesReady`, and `CertificatesValid`.
+- **Terraform / OpenTofu:** Set `control_plane_failure_domains` and `worker_failure_domain`, or `failure_domain` in the cloud-init worker join module.
+
+See [Failure Domains and Voter Placement](https://github.com/tachyk/tachyk/blob/main/docs/raft-ha.md#7-failure-domains-and-voter-placement).
+
 ## Hardware Benchmarks (Scaleway `GP1-S`, 8 vCPU, Local NVMe)
 
 Measured on AMD EPYC 7402P (Ubuntu 24.04, Linux 6.8.0, 8 client threads, 256 B values) against `etcd v3.7.5` and `kube-apiserver v1.38.0` on the same machine:
