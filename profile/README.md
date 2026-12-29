@@ -10,6 +10,7 @@ RAM-first, Kubernetes-compatible container orchestrator written in Rust — runs
 - **Repository:** [tachyk/tachyk](https://github.com/tachyk/tachyk)
 - **Website:** [tachyk.dev](https://tachyk.dev) · **Enterprise:** [tachyk.com](https://tachyk.com) · **Interactive Playground:** [play.tachyk.dev](https://play.tachyk.dev)
 - **Terraform / OpenTofu:** [tachyk/terraform-null-tachyk](https://github.com/tachyk/terraform-null-tachyk), with 18 modules for public clouds, private clouds, and bare metal
+- **Live demo:** [Rolling upgrade of a three-node cluster](https://tachyk.dev/#rolling-upgrade), with no failed in-cluster API or Service requests
 - **License:** Apache-2.0 (core) · Commercial (enterprise modules)
 
 ## Architecture & Capabilities
