@@ -61,6 +61,16 @@ The brake releases automatically after every condition has cleared and remained 
 
 Configure it with the Terraform and OpenTofu variables `remediation_max_unhealthy` and `remediation_probe_target` in [tachyk/terraform-null-tachyk](https://github.com/tachyk/terraform-null-tachyk#remediation-safety-brake). See [Remediation Safety Brake](https://github.com/tachyk/tachyk/blob/main/docs/node-health-remediation.md#remediation-safety-brake).
 
+## Hardening profile for diagnostics
+
+Available in builds from the current `main` branch; not included in the v0.5.0 release.
+
+`tachyk doctor --profile hardening` produces a distribution-aware hardening report for a local control plane. It checks file permissions, process settings, Secrets encryption, authentication, RBAC, and API configuration. The report is available as text, JSON, or SARIF 2.1.0, and each finding lists evidence, remediation, and its mapping to the CIS Kubernetes Benchmark v2.0 where applicable.
+
+A default local `tachyk serve` installation fails five critical rules: anonymous access, RBAC, data directory permissions, PKI key permissions, and Secrets encryption at rest. These protections are opt-in. A hardened configuration passes them.
+
+See [Hardening profile](https://github.com/tachyk/tachyk/blob/main/docs/diagnostics.md#hardening-profile).
+
 ## Hardware Benchmarks (Scaleway `GP1-S`, 8 vCPU, Local NVMe)
 
 Measured on AMD EPYC 7402P (Ubuntu 24.04, Linux 6.8.0, 8 client threads, 256 B values) against `etcd v3.7.5` and `kube-apiserver v1.38.0` on the same machine:
