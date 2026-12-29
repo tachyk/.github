@@ -137,6 +137,14 @@ Select the storage with the global flag `--secret-memory auto|memfd-secret|mmap`
 
 The conformance workflow on [main](https://github.com/tachyk/tachyk/tree/main) is scheduled to run the full suite of 467 Kubernetes conformance specs weekly and for each release tag. Results will be recorded in [conformance.md](https://github.com/tachyk/tachyk/blob/main/docs/conformance.md#recorded-full-cluster-runs) and [conformance-history.json](https://github.com/tachyk/tachyk/blob/main/docs/conformance-history.json). This automation is on main, in next release.
 
+## Cozystack
+
+Available on [main](https://github.com/tachyk/tachyk/tree/main), in next release; not included in v0.5.0. See [Running tachyk on Cozystack](https://github.com/tachyk/tachyk/blob/main/docs/cozystack.md).
+
+Running tachyk on Cozystack is officially supported and was tested on tenant virtual machines with Cozystack v1.8.1. tachyk runs anywhere: any cloud, on-premises, bare metal, edge, or air-gapped. Cozystack is one of the platforms that can host its Linux virtual machines.
+
+The test covered a control plane and a worker in one tenant, tenant isolation, additional storage, snapshots, and backup and restore to S3-compatible storage. Several platform features have limitations or did not work as intended in the test, including disk resizing, external load balancer addresses, S3 with a private certificate authority, virtual machine restore, and some catalog applications. Live migration could not be tested on the single test host. Running Cozystack itself on tachyk was not tested. See the [tested feature matrix](https://github.com/tachyk/tachyk/blob/main/docs/cozystack.md#feature-matrix) for the full results.
+
 ## Hardware Benchmarks (Scaleway `GP1-S`, 8 vCPU, Local NVMe)
 
 Measured on AMD EPYC 7402P (Ubuntu 24.04, Linux 6.8.0, 8 client threads, 256 B values) against `etcd v3.7.5` and `kube-apiserver v1.38.0` on the same machine:
