@@ -9,7 +9,7 @@ RAM-first, Kubernetes-compatible container orchestrator written in Rust — runs
 
 - **Repository:** [tachyk/tachyk](https://github.com/tachyk/tachyk)
 - **Website:** [tachyk.dev](https://tachyk.dev) · **Enterprise:** [tachyk.com](https://tachyk.com) · **Interactive Playground:** [play.tachyk.dev](https://play.tachyk.dev)
-- **Terraform / OpenTofu:** [tachyk/terraform-null-tachyk](https://github.com/tachyk/terraform-null-tachyk), with 18 modules for public clouds, private clouds, and bare metal. The modules on main (for the next release) also provide `maintenance_window` and `auto_upgrade`; automatic upgrades are disabled by default. Details and the multi-node reload limitation are under [Maintenance windows and automatic upgrades](#maintenance-windows-and-automatic-upgrades). See [Tiered backup retention and immutable backups](#tiered-backup-retention-and-immutable-backups) for the six backup retention and Object Lock variables. The modules also provide `io_uring_net` (default `off`) for [io_uring network receive](#io_uring-network-receive-opt-in).
+- **Terraform / OpenTofu:** [tachyk/terraform-null-tachyk](https://github.com/tachyk/terraform-null-tachyk), with 18 modules for public clouds, private clouds, and bare metal. The modules on main (for the next release) also provide `maintenance_window` and `auto_upgrade`; automatic upgrades are disabled by default. Details and the multi-node reload limitation are under [Maintenance windows and automatic upgrades](#maintenance-windows-and-automatic-upgrades). See [Tiered backup retention and immutable backups](#tiered-backup-retention-and-immutable-backups) for the six backup retention and Object Lock variables. The modules also provide `io_uring_net` (default `off`) for [io_uring network receive](#io_uring-network-receive-opt-in). They also provide `secret_memory` for [protected key storage](#protected-memory-for-key-storage).
 - **Live demo:** [Rolling upgrade of a three-node cluster](https://tachyk.dev/#rolling-upgrade), with no failed in-cluster API or Service requests
 - **License:** Apache-2.0 (core) · Commercial (enterprise modules)
 
@@ -122,6 +122,20 @@ Available on main, in next release; not included in v0.5.0.
 Measured on a Hetzner `ccx33` server (8 dedicated vCPUs) with 1,000 watchers; values are medians of three runs. Compared with Tokio/epoll, io_uring receive reduced watch p95 latency by 21.7% (3,743 µs versus 4,780 µs) and watch p99 latency by 13.4%.
 
 Throughput was lower with io_uring receive: watch delivery decreased by 1.2% and ping throughput decreased by 12.1%. Throughput-oriented deployments should keep the default Tokio/epoll path.
+
+## Protected memory for key storage
+
+Available on [main](https://github.com/tachyk/tachyk/tree/main), in next release; not included in v0.5.0. See [key storage documentation](https://github.com/tachyk/tachyk/blob/main/docs/kernel-tuning.md#10-memfd_secret-key-storage-roadmap-34).
+
+On Linux, tachyk keeps long-lived private keys for TLS, Secrets storage, and the WAL, along with backup encryption keys, in `memfd_secret` memory. The kernel removes these pages from its direct map, never swaps them, and leaves them out of hibernation images. Reading this memory through `/proc/<pid>/mem` fails with `EIO`, and `process_vm_readv` fails with `EFAULT`, even for root. Keys are wiped from memory when dropped.
+
+Select the storage with the global flag `--secret-memory auto|memfd-secret|mmap`; the default is `auto`. tachyk probes each new `memfd_secret` page before storing a key in it. If `memfd_secret` is unavailable or the locked-memory limit is reached, it automatically falls back to a weaker `mmap` allocation that is excluded from core dumps and locked when possible, but remains readable through `/proc/<pid>/mem` by a process with the required access. The first fallback logs a single warning, and `tachyk doctor` reports the reason.
+
+`memfd_secret` requires Linux 5.14 or later with `CONFIG_SECRETMEM=y` enabled. In [tachyk/terraform-null-tachyk](https://github.com/tachyk/terraform-null-tachyk), set `secret_memory` to `auto` (default), `memfd-secret`, or `mmap` in the root module, any of the 18 provider modules, or the kernel-hardening module.
+
+## Kubernetes conformance history
+
+The conformance workflow on [main](https://github.com/tachyk/tachyk/tree/main) is scheduled to run the full suite of 467 Kubernetes conformance specs weekly and for each release tag. Results will be recorded in [conformance.md](https://github.com/tachyk/tachyk/blob/main/docs/conformance.md#recorded-full-cluster-runs) and [conformance-history.json](https://github.com/tachyk/tachyk/blob/main/docs/conformance-history.json). This automation is on main, in next release.
 
 ## Hardware Benchmarks (Scaleway `GP1-S`, 8 vCPU, Local NVMe)
 
