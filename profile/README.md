@@ -103,6 +103,10 @@ Manual backups can be protected with S3 Object Lock by passing `--object-lock-da
 
 Scheduled backups in `tachyk serve` support the same retention and Object Lock settings. The root module and all 18 provider modules in [tachyk/terraform-null-tachyk](https://github.com/tachyk/terraform-null-tachyk#scheduled-encrypted-s3-backups) expose six variables for these settings: `s3_backup_keep_last`, `s3_backup_keep_hourly`, `s3_backup_keep_daily`, `s3_backup_keep_weekly`, `s3_backup_object_lock_days`, and `s3_backup_object_lock_mode`.
 
+## S3 backups with a private certificate authority
+
+Available on [main](https://github.com/tachyk/tachyk/tree/main), in the next release. Pass `--s3-ca-file <PEM>` to `tachyk backup`, `tachyk restore`, or `tachyk dr`, or pass `--s3-backup-ca-file <PEM>` to `tachyk serve` for scheduled backups. The S3 client also trusts the operating system certificate store. Certificate and host name verification always remain enabled. Terraform deployments use `s3_backup_ca_file`. See [S3 TLS documentation](https://github.com/tachyk/tachyk/blob/main/docs/backup-restore.md#tls-and-private-certificate-authorities).
+
 ## io_uring network receive (opt-in)
 
 Available on [main](https://github.com/tachyk/tachyk/tree/main), in next release; not included in v0.5.0. See [io_uring network receive documentation](https://github.com/tachyk/tachyk/blob/main/docs/kernel-tuning.md#io_uring-network-receive-with-provided-buffer-rings).
