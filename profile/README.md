@@ -11,7 +11,7 @@ RAM-first, Kubernetes-compatible container orchestrator written in Rust — runs
 - **Website:** [tachyk.dev](https://tachyk.dev) · **Enterprise:** [tachyk.com](https://tachyk.com) · **Interactive Playground:** [play.tachyk.dev](https://play.tachyk.dev)
 - **Terraform / OpenTofu:** [tachyk/terraform-null-tachyk](https://github.com/tachyk/terraform-null-tachyk), with 18 modules for public clouds, private clouds, and bare metal. The modules on main (for the next release) also provide `maintenance_window` and `auto_upgrade`; automatic upgrades are disabled by default. Details and the multi-node reload limitation are under [Maintenance windows and automatic upgrades](#maintenance-windows-and-automatic-upgrades). See [Tiered backup retention and immutable backups](#tiered-backup-retention-and-immutable-backups) for the six backup retention and Object Lock variables. The modules also provide `io_uring_net` (default `off`) for [io_uring network receive](#io_uring-network-receive-opt-in). They also provide `secret_memory` for [protected key storage](#protected-memory-for-key-storage).
 - **Live demo:** [Rolling upgrade of a three-node cluster](https://tachyk.dev/#rolling-upgrade), with no failed in-cluster API or Service requests
-- **License:** Apache-2.0 (core) · Commercial (enterprise modules)
+- **License:** The tachyk core is and remains open source under [Apache-2.0](https://github.com/tachyk/tachyk/blob/main/LICENSE). tachyk Enterprise Edition is a separate, proprietary commercial product. See [Licensing](https://github.com/tachyk/tachyk/blob/main/LICENSING.md) and the [Trademark Policy](https://github.com/tachyk/tachyk/blob/main/TRADEMARKS.md); licensing questions: [licensing@tachyk.dev](mailto:licensing@tachyk.dev).
 
 ## Architecture & Capabilities
 
