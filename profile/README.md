@@ -139,9 +139,9 @@ Select the storage with the global flag `--secret-memory auto|memfd-secret|mmap`
 
 ## Kubernetes conformance history
 
-The latest complete run passed 467 / 467 Kubernetes v1.38.0 conformance specs on 2026-12-30 (3-node Hetzner cluster, main commit 53362dc, binary SHA-256 ad892d8301c417ba80f08df5ab9267827472feb84a9dba4b4c3695278d24606e, not a release; not CNCF-certified). Last release v0.5.1 was not separately tested.
+The latest complete run passed 467 / 467 Kubernetes v1.38.0 conformance specs on 2026-12-30 (3-node Hetzner cluster, main commit 53362dc, binary SHA-256 ad892d8301c417ba80f08df5ab9267827472feb84a9dba4b4c3695278d24606e, not a release; not CNCF-certified).
 
-The conformance workflow on [main](https://github.com/tachyk/tachyk/tree/main) is scheduled to run the full suite of 467 Kubernetes conformance specs weekly and for each release tag. Results will be recorded in [conformance.md](https://github.com/tachyk/tachyk/blob/main/docs/conformance.md#recorded-full-cluster-runs) and [conformance-history.json](https://github.com/tachyk/tachyk/blob/main/docs/conformance-history.json). This automation is on main, in next release.
+The conformance workflow on [main](https://github.com/tachyk/tachyk/tree/main) is scheduled to run the full suite of 467 Kubernetes conformance specs weekly. Recorded runs are listed in [conformance.md](https://github.com/tachyk/tachyk/blob/main/docs/conformance.md#recorded-full-cluster-runs) and [conformance-history.json](https://github.com/tachyk/tachyk/blob/main/docs/conformance-history.json). This automation is on main, in next release.
 
 ## Cozystack
 
