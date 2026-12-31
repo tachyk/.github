@@ -15,7 +15,7 @@ RAM-first, Kubernetes-compatible container orchestrator written in Rust — runs
 
 ## Architecture & Capabilities
 
-`tachyk` ships as a single binary (the published v0.5.1 Linux x86_64 executable is 22,394,608 bytes, 21.36 MiB) containing the API server, in-memory MVCC store, `io_uring` group-commit WAL, 3/5-node Raft replication, scheduler, node runtime (`crun` / `runc` / Linux namespaces), service networking, and a Kubernetes 1.38 HTTP/1.1 + HTTP/2 shim for `kubectl` and Helm. No etcd or external database is required.
+`tachyk` ships as a single binary (the published v0.5.1 Linux x86_64 executable is 22,394,608 bytes, 21.36 MiB) containing the API server, in-memory MVCC store, group-commit WAL (`pwrite+fdatasync` by default on main, optional `io_uring`; the published v0.5.1 release uses `io_uring` by default on Linux), 3/5-node Raft replication, scheduler, node runtime (`crun` / `runc` / Linux namespaces), service networking, and a Kubernetes 1.38 HTTP/1.1 + HTTP/2 shim for `kubectl` and Helm. No etcd or external database is required.
 
 - **Day-2 & Recovery:** Named snapshots, live diff, and atomic rollback (`tachyk rollback`), S3-compatible PITR backups and WAL timeline replay (`tachyk replay`), and zero-downtime rolling upgrades (`tachyk upgrade`).
 - **Multi-Cluster & Multi-Tenancy:** Pure-Rust Multi-Cluster DR Federation (`tachyk dr`) with monotonic split-brain fencing epochs and encrypted replication, plus multi-tenant virtual sub-clusters (`tachyk cell`) with Auto-Sleep.
@@ -67,7 +67,7 @@ Available in builds from the current `main` branch; not included in the v0.5.1 r
 
 `tachyk doctor --profile hardening` produces a distribution-aware hardening report for a local control plane. It checks file permissions, process settings, Secrets encryption, authentication, RBAC, and API configuration. The report is available as text, JSON, or SARIF 2.1.0, and each finding lists evidence, remediation, and its mapping to the CIS Kubernetes Benchmark v2.0 where applicable.
 
-A default local `tachyk serve` installation fails five critical rules: anonymous access, RBAC, data directory permissions, PKI key permissions, and Secrets encryption at rest. These protections are opt-in. A hardened configuration passes them.
+A default local `tachyk serve` built from main encrypts Secrets at rest, and `tachyk cert init` writes private keys with mode `0600`. The hardening profile fails the critical rules for anonymous access and RBAC when the server runs without `--rbac` or OIDC. It also fails when the data directory or existing private keys have overly permissive file modes. A hardened configuration passes these rules.
 
 See [Hardening profile](https://github.com/tachyk/tachyk/blob/main/docs/diagnostics.md#hardening-profile).
 
@@ -89,7 +89,7 @@ Available on [main](https://github.com/tachyk/tachyk/tree/main), in next release
 
 `tachyk maintenance set|status|run-now|controller` schedules rolling upgrades in a recurring maintenance window. Windows use a named time zone and handle daylight saving time changes and windows that cross midnight. For example: `tachyk maintenance set --window "Sun 02:00-04:00 Europe/Berlin" --auto-upgrade patch`.
 
-Automatic upgrades are off by default. Operators can opt in to patch or minor upgrades; major upgrades are never automatic. Inside the window, the controller checks the downloaded archive against the release `SHA256SUMS` file, runs preflight checks, and performs a rolling upgrade with automatic rollback on failure. Results are recorded as Kubernetes Events, and `tachyk maintenance status` shows the `MaintenanceCompleted` condition.
+Automatic upgrades are off by default. Operators can opt in to patch or minor upgrades; major upgrades are never automatic. Inside the window, the controller verifies the release checksum file's Sigstore signature, checks the downloaded archive against that signed checksum file, runs preflight checks, and performs a rolling upgrade with automatic rollback on failure. Results are recorded as Kubernetes Events, and `tachyk maintenance status` shows the `MaintenanceCompleted` condition.
 
 The root module and all 18 provider modules in [tachyk/terraform-null-tachyk](https://github.com/tachyk/terraform-null-tachyk#maintenance-windows-and-automatic-upgrades) provide `maintenance_window` and `auto_upgrade` (`none` by default, `patch`, or `minor`). The controller installed by these modules runs on the first control-plane node and restarts only the local control-plane service. Multi-node clusters need a custom reload command that restarts the node named in `TACHYK_UPGRADE_TARGET`.
 
@@ -230,6 +230,15 @@ tachyk also recorded a kube-burner api-density wall time of 0.31 s (next fastest
 | Talos Linux v1.15.0 | 76.403 | 7.175 | 487.33 |
 | kubeadm (Kubernetes v1.38.0) | 35.689 | 24.871 | 483.23 |
 | KubeOne 1.15.2 | 217.538 | 25.067 | 655.92 |
+
+## Secure defaults and signed upgrades on main
+
+Available in builds from the current `main` branch; not included in the v0.5.1 release.
+
+- **Secure defaults:** `tachyk serve` encrypts Secrets at rest by default, enforces Pod Security `restricted` outside system namespaces, and writes a rotating audit log. See [Secure Product Defaults](https://github.com/tachyk/tachyk/blob/main/docs/security/secure-defaults.md) and [Secrets Encryption](https://github.com/tachyk/tachyk/blob/main/docs/secrets-encryption.md).
+- **Signed installation and upgrades:** The installer verifies Cosign signatures by default, `tachyk verify` verifies release artifacts offline, and `tachyk upgrade` refuses unsigned or tampered artifacts. See [Installation](https://github.com/tachyk/tachyk/blob/main/docs/installation.md).
+- **Linux kernel security:** Additional Landlock and process hardening, kernel security checks in `tachyk doctor`, and an optional host firewall. See [Linux Kernel Security Hardening](https://github.com/tachyk/tachyk/blob/main/docs/kernel-security.md).
+- **Platform packages:** `tachyk platform` generates version-pinned GitOps repositories for Argo CD and Flux. See [Versioned Platform Packages](https://github.com/tachyk/tachyk/blob/main/docs/platform-packages.md).
 
 ## Contact
 
