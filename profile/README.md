@@ -238,7 +238,7 @@ Available in builds from the current `main` branch; not included in the v0.5.1 r
 - **Secure defaults:** `tachyk serve` encrypts Secrets at rest by default, enforces Pod Security `restricted` outside system namespaces, and writes a rotating audit log. See [Secure Product Defaults](https://github.com/tachyk/tachyk/blob/main/docs/security/secure-defaults.md) and [Secrets Encryption](https://github.com/tachyk/tachyk/blob/main/docs/secrets-encryption.md).
 - **Signed installation and upgrades:** The installer verifies Cosign signatures by default, `tachyk verify` verifies release artifacts offline, and `tachyk upgrade` refuses unsigned or tampered artifacts. See [Installation](https://github.com/tachyk/tachyk/blob/main/docs/installation.md).
 - **Linux kernel security:** Additional Landlock and process hardening, kernel security checks in `tachyk doctor`, and an optional host firewall. See [Linux Kernel Security Hardening](https://github.com/tachyk/tachyk/blob/main/docs/kernel-security.md).
-- **Platform packages:** `tachyk platform` generates version-pinned GitOps repositories for Argo CD and Flux. See [Versioned Platform Packages](https://github.com/tachyk/tachyk/blob/main/docs/platform-packages.md).
+- **Platform packages:** `tachyk platform` generates version-pinned GitOps repositories for Argo CD and Flux. See [Versioned Platform Packages](https://github.com/tachyk/tachyk/blob/main/docs/platform-packages.md). Watch the [live Argo CD and Flux recordings](https://github.com/tachyk/tachyk/blob/main/docs/platform-packages.md#live-argo-cd-and-flux-recordings).
 
 ## Contact
 
